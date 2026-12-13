@@ -9,6 +9,8 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Colors, FontSize, Radius, Spacing } from '../../constants/theme';
 import { driversApi, CreateVehicleDto } from '../../api/drivers.api';
 import { extractError } from '../../lib/error';
+import { usersApi } from '../../api/users.api';
+import { useAuthStore } from '../../store/auth.store';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -394,6 +396,7 @@ function StepSuccess({ onDone }: { onDone: () => void }) {
 type Props = { navigation: NativeStackNavigationProp<any> };
 
 export default function DriverOnboardingScreen({ navigation }: Props) {
+  const setUser = useAuthStore((s) => s.setUser);
   const [step, setStep] = useState<StepId>('license');
 
   return (
@@ -428,7 +431,11 @@ export default function DriverOnboardingScreen({ navigation }: Props) {
           />
         )}
         {step === 'success' && (
-          <StepSuccess onDone={() => navigation.goBack()} />
+          <StepSuccess onDone={async () => {
+            // Refresh the user so driver features (My vehicles, driver tabs) appear right away.
+            try { const { data } = await usersApi.me(); setUser(data); } catch { /* shown on next launch */ }
+            navigation.goBack();
+          }} />
         )}
       </View>
     </SafeAreaView>

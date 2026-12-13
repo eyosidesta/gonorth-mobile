@@ -7,8 +7,9 @@ export interface User {
   lastName: string;
   email: string | null;
   phone: string | null;
-  profilePhoto: string | null;
+  avatarUrl: string | null;
   isDriver: boolean;
+  driverProfile?: { kycStatus: 'pending' | 'in_review' | 'approved' | 'rejected' } | null;
   adminRole: string | null;
   emailVerified: boolean;
   phoneVerified: boolean;

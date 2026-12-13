@@ -37,6 +37,23 @@ export interface Trip {
   destinationDistanceKm?: number;
 }
 
+/** Car details shown to passengers (from GET /trips/:id). */
+export interface TripVehicle {
+  id: string;
+  make: string;
+  model: string;
+  year: number;
+  color: string;
+  passengerSeatCount: number;
+  hasAc: boolean;
+  photoUrl: string | null;
+}
+
+export interface TripDetail {
+  id: string;
+  vehicle: TripVehicle | null;
+}
+
 export interface SearchParams {
   fromLat: number;
   fromLng: number;
@@ -49,7 +66,7 @@ export interface SearchParams {
 
 export const tripsApi = {
   search: (params: SearchParams) => api.get<Trip[]>('/trips', { params }),
-  findOne: (id: string) => api.get<Trip>(`/trips/${id}`),
+  findOne: (id: string) => api.get<TripDetail>(`/trips/${id}`),
   listMine: () => api.get<Trip[]>('/trips/mine'),
   create: (data: any) => api.post<Trip>('/trips', data),
   update: (id: string, data: any) => api.patch<Trip>(`/trips/${id}`, data),

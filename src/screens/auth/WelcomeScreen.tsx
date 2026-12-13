@@ -16,7 +16,7 @@ type Props = { navigation: NativeStackNavigationProp<any> };
 export default function WelcomeScreen({ navigation }: Props) {
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={Colors.primary} />
+      <StatusBar barStyle="light-content" />
 
       {/* Upper brand block */}
       <View style={styles.brand}>

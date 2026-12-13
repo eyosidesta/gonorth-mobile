@@ -11,6 +11,7 @@ export interface Vehicle {
   passengerSeatCount: number;
   hasAc: boolean;
   isPrimary: boolean;
+  photoUrl: string | null;
 }
 
 export interface CreateVehicleDto {
@@ -45,4 +46,19 @@ export const driversApi = {
 
   setPrimary: (id: string) =>
     api.post<Vehicle>(`/drivers/vehicles/${id}/primary`),
+
+  /** Optional car photo, shown to passengers on the trip page. */
+  uploadPhoto: (id: string, uri: string) => {
+    const name = uri.split('/').pop() || 'vehicle.jpg';
+    const ext = name.split('.').pop()?.toLowerCase();
+    const type = ext === 'png' ? 'image/png' : ext === 'heic' ? 'image/heic' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+    const form = new FormData();
+    form.append('photo', { uri, name, type } as any);
+    return api.post<Vehicle>(`/drivers/vehicles/${id}/photo`, form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+  },
+
+  removePhoto: (id: string) =>
+    api.delete<Vehicle>(`/drivers/vehicles/${id}/photo`),
 };

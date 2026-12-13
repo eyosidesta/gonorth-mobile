@@ -1,14 +1,17 @@
 import React, { useState, useRef } from 'react';
 import {
-  View, Text, StyleSheet, SafeAreaView, TouchableOpacity,
+  View, Text, StyleSheet, TouchableOpacity,
   FlatList, ScrollView, Modal, TextInput, ActivityIndicator,
   StatusBar, Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Colors, FontSize, Radius, Spacing } from '../../constants/theme';
 import { tripsApi, Trip } from '../../api/trips.api';
+import Avatar from '../../components/common/Avatar';
+import { useAuthStore } from '../../store/auth.store';
 
 // ─── Google Places ────────────────────────────────────────────────────────────
 
@@ -117,7 +120,7 @@ function PlacePickerModal({ visible, title, onSelect, onClose }: {
               ? <Text style={S.suggHint}>Type at least 3 characters to search</Text>
               : !searching && query.length >= 3
                 ? <Text style={S.suggEmpty}>No results for "{query}"</Text>
-                : null
+                : undefined
           }
         />
       </SafeAreaView>
@@ -227,7 +230,6 @@ function TripCard({ item, onPress }: { item: Trip; onPress: () => void }) {
   ].filter(c => c.ok);
 
   const rating = item.driverAvgRating ? Number(item.driverAvgRating).toFixed(1) : null;
-  const initials = `${item.firstName?.[0] ?? ''}${item.lastName?.[0] ?? ''}`.toUpperCase();
   const color = getAvatarColor(item.driverId);
 
   return (
@@ -281,8 +283,8 @@ function TripCard({ item, onPress }: { item: Trip; onPress: () => void }) {
 
       {/* Driver row */}
       <View style={S.driverRow}>
-        <View style={[S.driverAv, { backgroundColor: color }]}>
-          <Text style={S.driverAvTxt}>{initials}</Text>
+        <View style={S.driverAv}>
+          <Avatar uri={item.avatarUrl} name={`${item.firstName ?? ''} ${item.lastName ?? ''}`} size={36} bgColor={color} />
           <View style={S.verifiedBadge}>
             <Ionicons name="checkmark" size={8} color="#fff" />
           </View>
@@ -303,6 +305,7 @@ function TripCard({ item, onPress }: { item: Trip; onPress: () => void }) {
 // ─── Main screen ──────────────────────────────────────────────────────────────
 
 export default function TripSearchScreen({ navigation }: Props) {
+  const me = useAuthStore((s) => s.user);
   const [fromPlace, setFromPlace] = useState<SelectedPlace | null>(null);
   const [toPlace, setToPlace] = useState<SelectedPlace | null>(null);
   const [selectedDate, setSelectedDate] = useState(DAYS[0]);
@@ -363,9 +366,10 @@ export default function TripSearchScreen({ navigation }: Props) {
               <TouchableOpacity style={S.headerIconBtn} onPress={() => navigation.navigate('MyBookings')}>
                 <Ionicons name="ticket-outline" size={20} color={Colors.secondary} />
               </TouchableOpacity>
-              <View style={S.userAv}>
-                <Text style={S.userAvTxt}>E</Text>
-              </View>
+              <TouchableOpacity onPress={() => navigation.getParent()?.navigate('Profile', { screen: 'ProfileHome', pop: true })}
+                accessibilityLabel="Open your profile">
+                <Avatar uri={me?.avatarUrl} name={`${me?.firstName ?? ''} ${me?.lastName ?? ''}`} size={36} bgColor="#7C3AED" />
+              </TouchableOpacity>
             </View>
           </View>
 
@@ -403,7 +407,7 @@ export default function TripSearchScreen({ navigation }: Props) {
               <View style={S.sfDivider} />
               <View style={S.sfHalf}>
                 <Ionicons name="person-outline" size={18} color={Colors.textMuted} />
-                <Text style={S.sfText}>{seats} passenger{seats !== 1 ? 's' : ''}</Text>
+                <View style={{ flex: 1 }} accessibilityLabel={`${seats} passenger${seats !== 1 ? 's' : ''}`} />
                 <View style={S.seatsMini}>
                   <TouchableOpacity onPress={() => setSeats(s => Math.max(1, s - 1))} style={S.seatMiniBtn}>
                     <Text style={S.seatMiniBtnTxt}>−</Text>

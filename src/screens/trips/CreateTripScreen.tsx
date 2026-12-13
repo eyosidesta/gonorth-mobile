@@ -829,7 +829,7 @@ function StepVehicle({
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={S.vehicleCardName}>{v.make} {v.model} {v.year}</Text>
-                    <Text style={S.vehicleCardPlate}>{v.licensePlate}</Text>
+                    <Text style={S.vehicleCardPlate}>{v.plateNumber}</Text>
                   </View>
                   <Ionicons name="pencil-outline" size={18} color={Colors.textMuted} />
                 </View>
@@ -1300,8 +1300,8 @@ function StepReview({ state, onPost, posting, goToStep, existingVehicles, vehicl
         {state.tripMode !== 'packages_only' && (
           <ReviewSection title="Vehicle & seats" onEdit={() => goToStep('vehicle')}>
             {vName && <Text style={S.reviewBold}>{vName}</Text>}
-            {(selVehicle?.licensePlate || state.vehiclePlate) && (
-              <Text style={S.reviewValue}>{selVehicle?.licensePlate ?? state.vehiclePlate}</Text>
+            {(selVehicle?.plateNumber || state.vehiclePlate) && (
+              <Text style={S.reviewValue}>{selVehicle?.plateNumber ?? state.vehiclePlate}</Text>
             )}
             <Text style={[S.reviewBold, { marginTop: Spacing.sm }]}>{state.seats} seats available</Text>
             {state.maxBackRow && <Text style={S.reviewValue}>Max 2 passengers per row</Text>}
@@ -1403,7 +1403,7 @@ export default function CreateTripScreen({ navigation }: { navigation: any }) {
         setExistingVehicles(data);
         const primary = data.find((v) => v.isPrimary) ?? data[0];
         setVehicleId(primary.id);
-        update({ vehicleMake: primary.make, vehicleModel: primary.model, vehicleColor: primary.color, vehicleYear: String(primary.year), vehiclePlate: primary.licensePlate });
+        update({ vehicleMake: primary.make, vehicleModel: primary.model, vehicleColor: primary.color, vehicleYear: String(primary.year), vehiclePlate: primary.plateNumber });
       }
     }).catch(() => {});
   }, []);
