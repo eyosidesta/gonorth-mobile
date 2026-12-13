@@ -9,9 +9,9 @@ const Stack = createNativeStackNavigator();
 export default function DeliveriesNavigator() {
   return (
     <Stack.Navigator>
-      <Stack.Screen name="DeliveryList" component={DeliveryListScreen} options={{ title: 'Deliveries' }} />
-      <Stack.Screen name="DeliveryDetail" component={DeliveryDetailScreen} options={{ title: 'Delivery Details' }} />
-      <Stack.Screen name="CreateDelivery" component={CreateDeliveryScreen} options={{ title: 'Send a Package' }} />
+      <Stack.Screen name="DeliveryList" component={DeliveryListScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="DeliveryDetail" component={DeliveryDetailScreen as any} options={{ headerShown: false }} />
+      <Stack.Screen name="CreateDelivery" component={CreateDeliveryScreen as any} options={{ headerShown: false }} />
     </Stack.Navigator>
   );
 }

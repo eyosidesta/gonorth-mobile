@@ -335,7 +335,7 @@ export default function MyBookingsScreen({ navigation }: Props) {
                 </TouchableOpacity>
               )}
             </View>
-          ) : null
+          ) : undefined
         }
       />
     </SafeAreaView>

@@ -240,7 +240,7 @@ export default function MyTripsScreen({ navigation }: Props) {
                 </View>
               )}
             </View>
-          ) : null
+          ) : undefined
         }
       />
 

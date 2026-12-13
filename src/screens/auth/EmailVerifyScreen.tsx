@@ -3,6 +3,7 @@ import {
   View, Text, StyleSheet, SafeAreaView, TextInput,
   TouchableOpacity, Alert, Keyboard,
 } from 'react-native';
+import type { TextInputInstance } from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp } from '@react-navigation/native';
 import * as SecureStore from 'expo-secure-store';
@@ -26,7 +27,7 @@ export default function EmailVerifyScreen({ navigation, route }: Props) {
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [resendTimer, setResendTimer] = useState(60);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   const setUser = useAuthStore((s) => s.setUser);
 
   useEffect(() => {

@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import {
   View, Text, StyleSheet, TextInput, TouchableOpacity, Alert, Keyboard,
 } from 'react-native';
+import type { TextInputInstance } from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp } from '@react-navigation/native';
 import Button from '../../components/common/Button';
@@ -22,7 +23,7 @@ export default function OnboardingPhoneVerifyScreen({ navigation, route }: Props
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [resendTimer, setResendTimer] = useState(60);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
 
   useEffect(() => {
     const focus = setTimeout(() => inputRef.current?.focus(), 300);

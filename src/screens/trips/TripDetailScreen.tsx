@@ -1,12 +1,13 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity,
+  View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp } from '@react-navigation/native';
 import { Colors, FontSize, Radius, Spacing } from '../../constants/theme';
-import { Trip } from '../../api/trips.api';
+import { Trip, TripVehicle, tripsApi } from '../../api/trips.api';
+import Avatar from '../../components/common/Avatar';
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DAY_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -46,9 +47,18 @@ export default function TripDetailScreen({ navigation, route }: Props) {
   const prefs = trip.preferences ?? {};
   const luggageSizes: string[] = Array.isArray(prefs.luggageSizes) ? prefs.luggageSizes : [];
   const rating = trip.driverAvgRating ? Number(trip.driverAvgRating).toFixed(1) : null;
-  const initials = `${trip.firstName?.[0] ?? ''}${trip.lastName?.[0] ?? ''}`.toUpperCase();
   const avColor = getAvatarColor(trip.driverId);
   const price = Number(trip.price);
+
+  // Search results don't include the car, so load it separately.
+  const [vehicle, setVehicle] = useState<TripVehicle | null>(null);
+  useEffect(() => {
+    let alive = true;
+    tripsApi.findOne(trip.id)
+      .then(res => { if (alive) setVehicle(res.data.vehicle); })
+      .catch(() => { /* card is simply hidden */ });
+    return () => { alive = false; };
+  }, [trip.id]);
 
   const boolPrefs: { icon: keyof typeof Ionicons.glyphMap; label: string; ok: boolean }[] = [
     { icon: 'paw-outline',          label: 'Pets allowed',    ok: !!prefs.petsAllowed },
@@ -61,6 +71,10 @@ export default function TripDetailScreen({ navigation, route }: Props) {
   const handleBook = () => {
     navigation.navigate('BookingConfirm', { trip });
   };
+  const handleSendPackage = () => {
+    navigation.navigate('CreateDelivery', { trip });
+  };
+  const packagesOnly = trip.tripMode === 'packages_only';
 
   return (
     <SafeAreaView style={S.container}>
@@ -80,9 +94,7 @@ export default function TripDetailScreen({ navigation, route }: Props) {
         {/* ── Driver hero ── */}
         <View style={S.driverHero}>
           <View style={{ position: 'relative' }}>
-            <View style={[S.heroAv, { backgroundColor: avColor }]}>
-              <Text style={S.heroAvTxt}>{initials || '?'}</Text>
-            </View>
+            <Avatar uri={trip.avatarUrl} name={`${trip.firstName ?? ''} ${trip.lastName ?? ''}`} size={64} bgColor={avColor} />
             <View style={S.heroBadge}>
               <Ionicons name="checkmark" size={10} color="#fff" />
             </View>
@@ -119,6 +131,26 @@ export default function TripDetailScreen({ navigation, route }: Props) {
           <Text style={S.secTitle}>Departure</Text>
           <Text style={S.departureDate}>{formatDateLong(trip.departureAt)}</Text>
         </View>
+
+        {/* ── Vehicle ── */}
+        {vehicle && (
+          <View style={S.secCard}>
+            <Text style={S.secTitle}>Vehicle</Text>
+            {vehicle.photoUrl ? (
+              <Image source={{ uri: vehicle.photoUrl }} style={S.carPhoto} resizeMode="cover"
+                accessibilityLabel={`Photo of the driver's ${vehicle.make} ${vehicle.model}`} />
+            ) : null}
+            <View style={S.carRow}>
+              {!vehicle.photoUrl && (
+                <View style={S.carIcon}><Ionicons name="car-sport" size={22} color={Colors.secondary} /></View>
+              )}
+              <View style={{ flex: 1 }}>
+                <Text style={S.carName}>{vehicle.make} {vehicle.model}</Text>
+                <Text style={S.carSub}>{vehicle.color} · {vehicle.year}{vehicle.hasAc ? ' · A/C' : ''}</Text>
+              </View>
+            </View>
+          </View>
+        )}
 
         {/* ── Route card ── */}
         <View style={S.secCard}>
@@ -232,10 +264,16 @@ export default function TripDetailScreen({ navigation, route }: Props) {
               ].filter(x => x.p != null).map(x => (
                 <View key={x.key} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                   <Text style={S.pkgRowLabel}>{PKG_LABELS[x.key]?.emoji} {PKG_LABELS[x.key]?.label}</Text>
-                  <Text style={S.pkgRowPrice}>${x.p?.toFixed(0)}</Text>
+                  <Text style={S.pkgRowPrice}>${Number(x.p).toFixed(0)}</Text>
                 </View>
               ))}
             </View>
+            {!packagesOnly && (
+              <TouchableOpacity style={S.pkgBtn} onPress={handleSendPackage} activeOpacity={0.85} accessibilityRole="button">
+                <Ionicons name="cube-outline" size={18} color={Colors.primary} />
+                <Text style={S.pkgBtnTxt}>Send a package on this trip</Text>
+              </TouchableOpacity>
+            )}
           </View>
         )}
 
@@ -250,13 +288,19 @@ export default function TripDetailScreen({ navigation, route }: Props) {
 
       {/* ── Sticky price bar / book button ── */}
       <View style={S.priceBar}>
-        <View>
-          <Text style={S.priceAmt}>${Number.isFinite(price) ? price.toFixed(0) : '—'}</Text>
-          <Text style={S.priceSub}>per seat</Text>
-        </View>
-        <TouchableOpacity style={S.bookBtn} onPress={handleBook} activeOpacity={0.85}>
+        {packagesOnly ? (
+          <View>
+            <Text style={S.priceSub}>Packages only</Text>
+          </View>
+        ) : (
+          <View>
+            <Text style={S.priceAmt}>${Number.isFinite(price) ? price.toFixed(0) : '—'}</Text>
+            <Text style={S.priceSub}>per seat</Text>
+          </View>
+        )}
+        <TouchableOpacity style={S.bookBtn} onPress={packagesOnly ? handleSendPackage : handleBook} activeOpacity={0.85}>
           <Text style={S.bookBtnTxt}>
-            {trip.bookingMode === 'instant' ? '⚡ Book seat' : 'Request ride'} →
+            {packagesOnly ? 'Send a package' : trip.bookingMode === 'instant' ? '⚡ Book seat' : 'Request ride'} →
           </Text>
         </TouchableOpacity>
       </View>
@@ -283,6 +327,11 @@ const S = StyleSheet.create({
 
   secCard: { backgroundColor: Colors.surface, marginHorizontal: 12, marginTop: 10, borderRadius: 14, padding: 16, borderWidth: 1, borderColor: Colors.border },
   secTitle: { fontSize: 10, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1.2, color: Colors.textMuted, marginBottom: 12 },
+  carPhoto: { width: '100%', height: 180, borderRadius: 10, marginBottom: 12, backgroundColor: Colors.border },
+  carRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  carIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: Colors.secondaryLight, alignItems: 'center', justifyContent: 'center' },
+  carName: { fontSize: FontSize.md, fontWeight: '700', color: Colors.textPrimary },
+  carSub: { fontSize: 13, color: Colors.textSecondary, marginTop: 2 },
   departureDate: { fontSize: FontSize.md, fontWeight: '600', color: Colors.textPrimary },
 
   wptCol: { width: 14, alignItems: 'center', paddingTop: 3 },
@@ -321,6 +370,8 @@ const S = StyleSheet.create({
   priceBar: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: Colors.secondary, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing.lg, paddingVertical: 16, paddingBottom: 28 },
   priceAmt: { fontSize: 22, fontWeight: '800', color: '#fff', letterSpacing: -0.3 },
   priceSub: { fontSize: 12, color: 'rgba(255,255,255,0.7)', marginTop: 1 },
+  pkgBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 12, paddingVertical: 10, borderRadius: 24, borderWidth: 1.5, borderColor: Colors.primary },
+  pkgBtnTxt: { color: Colors.primary, fontSize: FontSize.md, fontWeight: '700' },
   bookBtn: { backgroundColor: Colors.primary, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 24 },
   bookBtnTxt: { color: '#fff', fontSize: FontSize.md, fontWeight: '700', letterSpacing: 0.2 },
 });

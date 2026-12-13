@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   View, Text, StyleSheet, SafeAreaView, ScrollView,
-  TouchableOpacity, Alert,
+  TouchableOpacity, Alert, ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
@@ -9,6 +9,8 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Colors, FontSize, Radius, Spacing } from '../../constants/theme';
 import { useAuthStore } from '../../store/auth.store';
 import { authApi } from '../../api/auth.api';
+import Avatar from '../../components/common/Avatar';
+import { useAvatarChanger } from '../../lib/useAvatarChanger';
 
 type Props = { navigation: NativeStackNavigationProp<any> };
 
@@ -22,8 +24,8 @@ interface MenuItem {
 export default function ProfileScreen({ navigation }: Props) {
   const { user, logout } = useAuthStore();
   const [loggingOut, setLoggingOut] = useState(false);
+  const { changePhoto, uploading } = useAvatarChanger();
 
-  const initials = `${user?.firstName?.[0] ?? ''}${user?.lastName?.[0] ?? ''}`.toUpperCase() || '?';
   const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || 'Your Name';
 
   const handleLogout = () => {
@@ -55,6 +57,11 @@ export default function ProfileScreen({ navigation }: Props) {
         ? navigation.getParent()?.navigate('Trips', { screen: 'MyTrips' })
         : navigation.navigate('DriverOnboarding'),
     },
+    ...(user?.isDriver ? [{
+      icon: 'car-sport-outline' as const,
+      label: 'My vehicles',
+      onPress: () => navigation.navigate('Vehicles'),
+    }] : []),
     {
       icon: 'log-out-outline',
       label: 'Log out',
@@ -69,16 +76,34 @@ export default function ProfileScreen({ navigation }: Props) {
 
         {/* Avatar + name */}
         <View style={styles.header}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{initials}</Text>
-          </View>
+          <TouchableOpacity
+            style={styles.avatarWrap}
+            onPress={changePhoto}
+            disabled={uploading}
+            accessibilityLabel={user?.avatarUrl ? 'Change profile photo' : 'Add profile photo'}
+          >
+            <Avatar uri={user?.avatarUrl} name={fullName} size={88} />
+            {uploading && (
+              <View style={styles.avatarBusy}><ActivityIndicator color="#fff" /></View>
+            )}
+            <View style={styles.cameraBadge}>
+              <Ionicons name="camera" size={14} color="#fff" />
+            </View>
+          </TouchableOpacity>
+          {!user?.avatarUrl && (
+            <TouchableOpacity onPress={changePhoto} disabled={uploading}>
+              <Text style={styles.addPhoto}>Add a profile photo</Text>
+            </TouchableOpacity>
+          )}
           <Text style={styles.name}>{fullName}</Text>
           <Text style={styles.phone}>{user?.phone ?? ''}</Text>
           {user?.email ? <Text style={styles.email}>{user.email}</Text> : null}
           {user?.isDriver && (
             <View style={styles.driverBadge}>
               <Ionicons name="car" size={13} color={Colors.primary} />
-              <Text style={styles.driverBadgeText}> Verified Driver</Text>
+              <Text style={styles.driverBadgeText}>
+                {user.driverProfile?.kycStatus === 'approved' ? ' Verified Driver' : ' Driver · verification pending'}
+              </Text>
             </View>
           )}
         </View>
@@ -128,13 +153,17 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 2,
   },
-  avatar: {
-    width: 80, height: 80, borderRadius: 40,
-    backgroundColor: Colors.primaryLight,
-    alignItems: 'center', justifyContent: 'center',
-    marginBottom: Spacing.md,
+  avatarWrap: { marginBottom: Spacing.md },
+  avatarBusy: {
+    position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: 44,
+    backgroundColor: 'rgba(0,0,0,0.4)', alignItems: 'center', justifyContent: 'center',
   },
-  avatarText: { fontSize: FontSize.xxl, fontWeight: '700', color: Colors.primary },
+  cameraBadge: {
+    position: 'absolute', right: 0, bottom: 0, width: 28, height: 28, borderRadius: 14,
+    backgroundColor: Colors.primary, borderWidth: 2, borderColor: Colors.surface,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  addPhoto: { fontSize: FontSize.sm, fontWeight: '600', color: Colors.primary, marginTop: -6, marginBottom: Spacing.sm },
   name: { fontSize: FontSize.xl, fontWeight: '700', color: Colors.textPrimary },
   phone: { fontSize: FontSize.md, color: Colors.textSecondary, marginTop: 4 },
   email: { fontSize: FontSize.sm, color: Colors.textMuted, marginTop: 2 },

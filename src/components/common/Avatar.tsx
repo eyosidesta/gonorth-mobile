@@ -7,6 +7,10 @@ interface Props {
   name?: string;
   size?: number;
   showOnlineBadge?: boolean;
+  /** Background for the initials fallback (defaults to the brand light green). */
+  bgColor?: string;
+  /** Initials colour (defaults to brand green, or white on a custom bgColor). */
+  textColor?: string;
 }
 
 function getInitials(name?: string): string {
@@ -19,7 +23,7 @@ function getInitials(name?: string): string {
     .slice(0, 2);
 }
 
-export default function Avatar({ uri, name, size = 40, showOnlineBadge = false }: Props) {
+export default function Avatar({ uri, name, size = 40, showOnlineBadge = false, bgColor, textColor }: Props) {
   const radius = size / 2;
   const fontSize = Math.round(size * 0.36);
   const circleStyle = { width: size, height: size, borderRadius: radius };
@@ -27,10 +31,10 @@ export default function Avatar({ uri, name, size = 40, showOnlineBadge = false }
   return (
     <View style={{ width: size, height: size }}>
       {uri ? (
-        <Image source={{ uri }} style={[styles.img, circleStyle]} />
+        <Image source={{ uri }} style={[styles.img, circleStyle]} accessibilityLabel={name ? `Photo of ${name}` : "Profile photo"} />
       ) : (
-        <View style={[styles.fallback, circleStyle]}>
-          <Text style={[styles.initials, { fontSize }]}>{getInitials(name)}</Text>
+        <View style={[styles.fallback, circleStyle, bgColor ? { backgroundColor: bgColor } : null]}>
+          <Text style={[styles.initials, { fontSize }, { color: textColor ?? (bgColor ? "#fff" : Colors.primary) }]}>{getInitials(name)}</Text>
         </View>
       )}
       {showOnlineBadge && (
